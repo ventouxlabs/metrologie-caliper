@@ -54,5 +54,17 @@ internal fun LicencesScreen(modifier: Modifier = Modifier) {
 internal fun isTitle(paragraph: String): Boolean = paragraph.startsWith("FROM ") || paragraph.startsWith("LICENCE TEXT: ") ||
     (paragraph.length < 60 && paragraph.trimStart() == paragraph && paragraph.any(Char::isLetter) && paragraph == paragraph.uppercase())
 
-/** Split at blank lines, so that only what is on the screen is laid out. */
-internal fun paragraphs(text: String): List<String> = text.split(Regex("\\n[ \\t]*\\n")).map { it.trim('\n') }.filter { it.isNotBlank() }
+/** Split at blank lines, so that only what is on the screen is laid out, with the lines of a sentence joined. The words stay as they are. */
+internal fun paragraphs(text: String): List<String> = text.split(Regex("\\n[ \\t]*\\n")).map { it.trim('\n') }.filter { it.isNotBlank() }.map(::joinLines)
+
+private val ownLine = Regex("""\s*([-*•#] ?|https?://|Copyright\b|\(?[0-9a-z]{1,2}[.)] (?! )).*""")
+
+/** The texts are wrapped at about 70 columns, which leaves ragged lines on a phone. Short lines, lists, addresses and copyright lines stay. */
+private fun joinLines(paragraph: String): String {
+    val lines = paragraph.lines()
+    return lines.reduceIndexed { i, text, line ->
+        val before = lines[i - 1]
+        val wrapped = before.trimEnd().length >= 50 && !before.trimStart().startsWith("Copyright") && !ownLine.matches(line)
+        if (wrapped) text.trimEnd() + " " + line.trim() else text + "\n" + line
+    }
+}
